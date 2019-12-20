@@ -1,3 +1,4 @@
+# Getting Started
 ## Building DTFObjects
 
 After building the source and importing the .dll into your project, the first thing you have to do is build DTFObjects. DTFObjects are the handle necessary to interact with the object's states on the timeline. DTFObjects could represent actual, physical objects, or just abstract concepts. Anything that has a discrete progression of states over time.
