@@ -237,7 +237,76 @@ Obviously, since we're doing this with the same type of object, Person, we have 
         var staceysMomContinuity = mVerse.BaseUniverse.GetContinuity(staceysMom);
 
         staceysMomContinuity.Constrain(1000, Person.Alive, out _);
-        var staceyAt1000 = staceyContinuity[]; //Here, she could not exist yet, be being born, or alive, but not dead or deceased, because Stacy can't die before her mother does
+        var staceyAt1000 = staceyContinuity[]; //staceyAt1000 = PreExist | Birth | Life
+```
+Even though we didn't explicitly define constraints for Person in relationship to their child, the system implicitly constrained Stacey based on the constraint from Stacey's mom. Whenever you define a lateral object explicitly, the framework defines an implicit lateral object in reverse.
+
+So let's make a different example. Let's say we wanted to make a Galaxy, with hundreds of stars. If each star explicitly defines the Galaxy as their lateral object, then the Galaxy could have hundreds of implicitly defined lateral objects. The galaxy then has to individually inform every star of every change that happens to it, which could be extremely costly, even when it's propagated by an object that has nothing to do with the other stars. To help with this hangup, we use Parent Objects.
+
+Parent objects are otherwise defined just like Lateral objects, even using the same attribute. However, instead of parent objects propagating all changes made to it's state to it's children, parent objects use _lazy propagation_. Instead, child objects check the parent when they need access to their state.
+
+There are a few important things to know about Parent objects.
+
+1. Parent objects are created just like lateral objects, but instead use the method SetParent(), which has the same argument signature as AddLateralObject().
+2. There can only be 1 Parent object, and can't be changed once set.
+3. All lateral objects must have the same parent. Therefore, in a system of lateral objects with a parent, the parent must be added first to all of them, before they can be added as lateral objects to one another.
+
+While you can do a lot with Lateral objects, care must be taken. Consider the following Person example again.
+
+```
+private static const OTHER_KEY = "mother";
+
+        
+        [LateralConstraint(OTHER_KEY, typeof(Person), (int) State.Deceased)]
+        [Position(1, (int) State.Pre, (int) State.Birth)]
+        public static readonly Position PreExistent = Position.Alloc<Person>((int) State.Pre);
+        
+        [LateralConstraint(OTHER_KEY, typeof(Person), (int) State.Life)]
+        [Position(1, (int) State.Life)]
+        public static readonly Position Birth =       Position.Alloc<Person>((int) State.Birth);
+        
+        [LateralConstraint(OTHER_KEY, typeof(Person), (int) State.Pre)]
+        [Position(21900, (int) State.Death)]
+        public static readonly Position Life =        Position.Alloc<Person>((int) State.Life);
+        
+        [LateralConstraint(OTHER_KEY, typeof(Person), (int) State.Death)]
+        [Position(1, (int) State.Deceased)]
+        public static readonly Position Death =       Position.Alloc<Person>((int) State.Death);
+        
+        [LateralConstraint(OTHER_KEY, typeof(Person), (int) State.Birth)]
+        [Position(1, (int) State.Deceased)]
+        public static readonly Position Deceased =    Position.Alloc<Person>((int) State.Deceased);
+
+        public Person(Person other, Multiverse owner) : base(owner){
+            AddLateralObject(OTHER_KEY, other);
+        }
+        
+        public Person(Multiverse owner) : base(owner){}
+        
+        public enum State{
+            Pre,
+            Birth,
+            Life,
+            Death,
+            Deceased
+        }
 ```
 
-So what about Parent objects? Coming soon.
+In this example, a Person could have another Person as a lateral object. But there's a problem. Consider this example.
+
+```
+var jeff = new Person(mVerse);
+var josh = new Person(personA, mVerse);
+var joshContinuity = mVerse.BaseUniverse.GetContinuity(personB);
+var jeffAContinuity = mVerse.BaseUniverse.GetContinuity(personA);
+
+joshContinuity.Constrain(1000, Person.Death, out _);
+var jeffStateAt1000 = jeffContinuity[1000]; //Death
+var jeffStateAt999 = jeffContinuity[999];   //Pre?
+var jeffStateAt1001 = jeffContinuity[1001]; //Birth?
+```
+While the lateral constraints from Josh result in Jeff going from Death to PreExistence to Birth, the forward transitions we defined for person shouldn't allow that. This example would actually result in a large "gap" in both timelines where no states could satisfy the the defined constraints, and demonstrates that it's possible to define constraints that "break" each other. 
+
+This is referred to in the framework as an "Invalid Bridging Exception," and are very difficult problems to debug in complex system of objects. Invalid Bridging Exceptions can go unnoticed if not caught early on, and make it impossible to branch universes or evaluate states over time. To avoid this, the Multiverse object can be set to validate the operations with the Validate property, helping you catch exceptions earlier. This validation process adds considerable work to the framework, however, so it's recommended that it's turned on when when testing new states, and turned off when you're confident in the states you've made.
+
+That should be all that's needed to get started with Dynamic Timeline Framework. There will be more pages in the future that will go into these concepts more in depth, and possibly some to demystify some of what's going on under the hood. Good luck!
