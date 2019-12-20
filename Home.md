@@ -175,4 +175,69 @@ So the question is, what if you do want objects states to be affected by one ano
 
 
 ## Lateral and Parent Objects
-Coming Soon
+This would be pretty boring if objects states couldn't depend on another. people have family, friends, and enemies that could have it out for them. they live in a country, on a continent, on a planet, in a solar system, in a galaxy. All of those things must preempt their existence.
+
+In the framework, this is represented using **lateral objects**. In the same way that applying constraints to the timeline constrains the neighboring states the come before or after the state on that timeline, lateral objects constrain other objects when constraints are applied to the timeline. Let's try an example.
+
+Say we want another person, let's call her Stacy, to have a mom. Well here's a very unsurprising fact about the relationship between their timelines; _when Stacey was born, Stacey's mom must have been alive_. Obvious thing is obvious, but how would we implement this? You're going to need to do three things with that class we made earlier
+
+```
+        private static const MOTHER_KEY = "mother";
+
+        [LateralConstraint(MOTHER_KEY, typeof(Person), (int) State.Pre, (int) State.Birth, (int) State.Life)]
+        [Position(1, (int) State.Pre, (int) State.Birth)]
+        public static readonly Position PreExistent = Position.Alloc<Person>((int) State.Pre);
+        
+        [LateralConstraint(MOTHER_KEY, typeof(Person), (int) State.Life)]
+        [Position(1, (int) State.Life)]
+        public static readonly Position Birth =       Position.Alloc<Person>((int) State.Birth);
+        
+        [LateralConstraint(MOTHER_KEY, typeof(Person), (int) State.Life, (int) State.Death, (int) State.Deceased)]
+        [Position(21900, (int) State.Death)]
+        public static readonly Position Life =        Position.Alloc<Person>((int) State.Life);
+        
+        [LateralConstraint(MOTHER_KEY, typeof(Person), (int) State.Deceased)]
+        [Position(1, (int) State.Deceased)]
+        public static readonly Position Death =       Position.Alloc<Person>((int) State.Death);
+        
+        [LateralConstraint(MOTHER_KEY, typeof(Person), (int) State.Deceased)]
+        [Position(1, (int) State.Deceased)]
+        public static readonly Position Deceased =    Position.Alloc<Person>((int) State.Deceased);
+
+        public Person(Person mother, Multiverse owner) : base(owner){
+            AddLateralObject(MOTHER_KEY, mother);
+        }
+        
+        public Person(Multiverse owner) : base(owner){}
+        
+        public enum State{
+            Pre,
+            Birth,
+            Life,
+            Death,
+            Deceased
+        }
+```
+
+1. You're going to need to decide on a string key that identifies what object we're referring to.
+2. For each Position made earlier, you need to add a Lateral Constraint attribute. This attribute takes 3 arguments: the string key, a Type object representing the type of the lateral object, and a list of states that are permissible for that object to have when this object is constrained to the position the attribute applies to.
+3. You need to add the actual object using the Protected base class method AddLateralObject(). This method takes 2 arguments: the same key we used for the constraint attributes to identify the signature, and the object itself. This can be done using a method, or just do it the constructor.
+
+Now we just create the people
+
+```
+        var staceysMom = new Person(mVerse);
+        var stacey = new Person(staceysMom, mVerse);
+```
+
+Obviously, since we're doing this with the same type of object, Person, we have to have 2 constructors to avoid the bootstrap problem. One to create Stacey, and one to create Stacey's mom. It's important to know that while you only need to create this relationship 1-way, internally this works both ways by inverting the set relation. For example:
+
+```
+        var staceyContinuity = mVerse.BaseUniverse.GetContinuity(stacey);
+        var staceysMomContinuity = mVerse.BaseUniverse.GetContinuity(staceysMom);
+
+        staceysMomContinuity.Constrain(1000, Person.Alive, out _);
+        var staceyAt1000 = staceyContinuity[]; //Here, she could not exist yet, be being born, or alive, but not dead or deceased, because Stacy can't die before her mother does
+```
+
+So what about Parent objects? Coming soon.
