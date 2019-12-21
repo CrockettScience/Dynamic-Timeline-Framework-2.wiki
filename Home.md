@@ -1,1 +1,1 @@
-###[Wiki Located Here](http://crockettscience.net/Crockettscience/DynamicTimelineFramework_2/wiki/Home)
+[Wiki Located Here](http://crockettscience.net/Crockettscience/DynamicTimelineFramework_2/wiki/Home)
