@@ -175,7 +175,7 @@ So the question is, what if you do want objects states to be affected by one ano
 
 
 ## Lateral and Parent Objects
-This would be pretty boring if objects states couldn't depend on another. people have family, friends, and enemies that could have it out for them. they live in a country, on a continent, on a planet, in a solar system, in a galaxy. All of those things must preempt their existence.
+This would be pretty boring if objects states couldn't depend on another. People have family, friends, and enemies that could have it out for them. they live in a country, on a continent, on a planet, in a solar system, in a galaxy. All of those things must preempt their existence.
 
 In the framework, this is represented using **lateral objects**. In the same way that applying constraints to the timeline constrains the neighboring states the come before or after the state on that timeline, lateral objects constrain other objects when constraints are applied to the timeline. Let's try an example.
 
